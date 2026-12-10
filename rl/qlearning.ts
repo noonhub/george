@@ -45,17 +45,20 @@ export class QLearningAgent {
     }
   }
 
-  public updateQValue(state: ObservedState, action: Action, reward: number, nextState: ObservedState): void {
+  public updateQValue(
+    state: ObservedState,
+    action: Action,
+    reward: number,
+    nextState: ObservedState,
+    done = false
+  ): void {
     const oldQ = this.getQValue(state, action);
-    
-    const nextStateKey = stateToString(nextState);
-    const nextQValues = this.qTable[nextStateKey] ?? {};
-    let maxNextQ = -Infinity;
-    if (Object.keys(nextQValues).length > 0) {
-        maxNextQ = Math.max(...Object.values(nextQValues).map(v => v || 0));
-    } else {
-        maxNextQ = 0;
-    }
+
+    // Terminal transitions have no future value. Otherwise take the max over all
+    // actions, counting untried ones as 0 to match chooseAction.
+    const maxNextQ = done
+      ? 0
+      : Math.max(...this.actions.map(a => this.getQValue(nextState, a)));
 
     const newQ = oldQ + this.config.learningRate * (reward + this.config.discountFactor * maxNextQ - oldQ);
     
@@ -76,10 +79,8 @@ export class QLearningAgent {
 
     while (!done && steps < this.config.episodeHardCap) {
       const action = this.chooseAction(state);
-      // FIX: Use the result object directly to allow TypeScript to narrow types based on the discriminated union.
-      // This resolves the error where `episodeStatus` could be 'IN_PROGRESS'.
       const stepResult = env.step(action);
-      this.updateQValue(state, action, stepResult.reward, stepResult.nextState);
+      this.updateQValue(state, action, stepResult.reward, stepResult.nextState, stepResult.done);
       
       state = stepResult.nextState;
       path.push(stepResult.nextState.position);

@@ -77,6 +77,33 @@ describe('useRLEngine hook', () => {
     expect(result.current.routeHistory).toHaveLength(1);
   });
 
+  it('returns to IDLE when a config change resets the worker mid-run', () => {
+    const { result } = renderHook(() => useRLEngine());
+
+    act(() => {
+      result.current.actions.start();
+    });
+    act(() => {
+      vi.advanceTimersByTime(25);
+    });
+    expect(result.current.trainingState).toBe('RUNNING');
+
+    act(() => {
+      result.current.actions.updateConfig({
+        ...result.current.config,
+        timeLimit: result.current.config.timeLimit + 1,
+      });
+    });
+
+    expect(result.current.trainingState).toBe('IDLE');
+    expect(result.current.currentEpisode).toBe(0);
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(result.current.currentEpisode).toBe(0);
+  });
+
   it('pauses and stops training correctly', () => {
     const { result } = renderHook(() => useRLEngine());
     act(() => {

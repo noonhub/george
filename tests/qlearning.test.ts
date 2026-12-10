@@ -71,6 +71,31 @@ describe('QLearningAgent', () => {
     );
   });
 
+  it('counts untried next-state actions as 0 when bootstrapping', () => {
+    const agent = new QLearningAgent(config);
+    const state = observedState(1, 1);
+    const next = observedState(1, 2);
+
+    // next has one tried action with a negative value; the other three are untried (0).
+    agent.updateQValue(next, Action.UP, -4, observedState(0, 2), true); // Q = 0.5 * -4 = -2
+    agent.updateQValue(state, Action.RIGHT, -1, next);
+
+    // max over next = 0, so Q = 0 + 0.5 * (-1 + 0.9 * 0 - 0) = -0.5
+    expect(agent.getQTable()[stateToString(state)]?.[Action.RIGHT]).toBeCloseTo(-0.5);
+  });
+
+  it('does not bootstrap from the next state on terminal transitions', () => {
+    const agent = new QLearningAgent(config);
+    const state = observedState(1, 1);
+    const terminal = observedState(1, 2);
+
+    agent.updateQValue(terminal, Action.UP, 20, observedState(0, 2)); // give terminal a nonzero value
+    agent.updateQValue(state, Action.RIGHT, 10, terminal, true);
+
+    // Q = 0 + 0.5 * (10 - 0) = 5, ignoring terminal's stored value
+    expect(agent.getQTable()[stateToString(state)]?.[Action.RIGHT]).toBeCloseTo(5);
+  });
+
   it('chooses the best-known action when epsilon is zero', () => {
     const agent = new QLearningAgent(config);
     agent.setConfig({ ...config, epsilon: 0 });
