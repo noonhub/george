@@ -56,9 +56,10 @@ export class QLearningAgent {
 
     // Terminal transitions have no future value. Otherwise take the max over all
     // actions, counting untried ones as 0 to match chooseAction.
+    const nextQValues = this.qTable[stateToString(nextState)];
     const maxNextQ = done
       ? 0
-      : Math.max(...this.actions.map(a => this.getQValue(nextState, a)));
+      : Math.max(...this.actions.map(a => nextQValues?.[a] ?? 0));
 
     const newQ = oldQ + this.config.learningRate * (reward + this.config.discountFactor * maxNextQ - oldQ);
     

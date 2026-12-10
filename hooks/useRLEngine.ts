@@ -70,7 +70,6 @@ export const useRLEngine = () => {
       setQTable({});
       setCurrentEpisode(0);
       // RESET stops the worker, so the UI must leave RUNNING/PAUSED too.
-      // startTraining sets RUNNING after calling this, which takes precedence.
       setTrainingState('IDLE');
       postToWorker({ type: 'RESET', grid: gridRef.current, config: configRef.current });
     } catch (error) {
